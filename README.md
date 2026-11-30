@@ -60,7 +60,7 @@ If you change a glyph, the plugin can no longer recognize the old one. Run "Remo
 ## Caveats
 
 - **Titles change everywhere.** The prefix shows wherever the session title does, including the session list, exports and shared sessions.
-- **One TUI at a time.** Two OpenCode windows with different active tabs will rename the same sessions back and forth.
+- **Multiple TUIs share one set of prefixes.** Titles are stored on the server, so two OpenCode windows with the same sessions open can't each show their own active tab. The window where you last switched tabs sets the prefixes, and the others leave them alone until you switch tabs there.
 - **New sessions stay unprefixed until they get a real title.** OpenCode only generates a summary title while a session is untitled (the tab shows `New session`) or still has its placeholder title (`New session - <timestamp>`). Any rename, including a prefix, stops that, so the plugin leaves these sessions alone and adds the prefix once the generated title arrives. Both patterns are copied from OpenCode v2.2.7; if a later version changes them, new sessions may stop getting generated titles.
 - **Sessions already stuck at `<glyph> New session`** (from an older version of this plugin) won't get a generated title. Rename them with `/rename`.
 

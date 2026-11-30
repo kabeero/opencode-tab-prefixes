@@ -83,15 +83,34 @@ export default Plugin.define({
       ],
     }));
 
+    // Another TUI on the same sessions has its own active tab and would rename them back and forth
+    // with this one. So only act on local changes (a tab switch, a newly opened tab, a new base
+    // title) and leave prefix-only changes made elsewhere alone: the last TUI to switch tabs wins.
+    let lastActiveID: string | undefined;
+    const appliedBase = new Map<string, string>();
+
     // Tab state and session titles are reactive, so this also catches the server's auto-generated
     // titles that replace a new session's title after its first message.
     return createRoot((dispose) => {
       createEffect(() => {
-        if (!enabled() || !context.ui.tabs.enabled()) return;
-        for (const tab of context.ui.tabs.list()) {
+        if (!enabled() || !context.ui.tabs.enabled()) {
+          // Re-assert everything if the plugin or tabs come back.
+          lastActiveID = undefined;
+          appliedBase.clear();
+          return;
+        }
+        const tabs = context.ui.tabs.list();
+        const activeID = tabs.find((tab) => tab.active)?.sessionID;
+        // Rewrite every tab on a switch, not just the two that changed, so prefixes left by another
+        // TUI don't leave two tabs marked active.
+        const switched = activeID !== lastActiveID;
+        lastActiveID = activeID;
+        for (const tab of tabs) {
           const title = titleOf(tab);
           const base = title ? strip(title) : "";
           if (!title || !base) continue;
+          if (!switched && appliedBase.get(tab.sessionID) === base) continue;
+          appliedBase.set(tab.sessionID, base);
           // The server only generates a title while the placeholder is untouched, so keep it bare.
           if (PLACEHOLDER_TITLE.test(base)) {
             if (base !== title) rename(tab.sessionID, title, base);
