@@ -5,6 +5,12 @@ import { createEffect, createRoot, createSignal } from "solid-js";
 const TAB_PREFIX_ACTIVE = " ";
 const TAB_PREFIX_INACTIVE = " ";
 
+// Mirrors OpenCode's placeholder title for new sessions (checked against v2.2.7). The server only
+// auto-generates a title while the session still has exactly this placeholder.
+const PLACEHOLDER_TITLE = /^(New session|Child session) - \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+// What the TUI shows on a tab whose session is still untitled (also v2.2.7).
+const TAB_FALLBACK_LABEL = "New session";
+
 export default Plugin.define({
   id: "local.tab-prefixes",
   setup(context) {
@@ -38,8 +44,14 @@ export default Plugin.define({
         });
     };
 
-    const titleOf = (tab: { sessionID: string; title?: string }) =>
-      context.data.session.get(tab.sessionID)?.title ?? tab.title;
+    // A new session has no title until the server generates one, and the tab shows the TUI's
+    // "New session" label meanwhile. Writing that label back as a title stops generation, so a
+    // loaded session's own title wins even when it is undefined.
+    const titleOf = (tab: { sessionID: string; title?: string }) => {
+      const session = context.data.session.get(tab.sessionID);
+      const title = session ? session.title : tab.title;
+      return title === TAB_FALLBACK_LABEL ? undefined : title;
+    };
 
     const [enabled, setEnabled] = createSignal(true);
 
@@ -78,9 +90,14 @@ export default Plugin.define({
         if (!enabled() || !context.ui.tabs.enabled()) return;
         for (const tab of context.ui.tabs.list()) {
           const title = titleOf(tab);
-          // An empty title asks the server to generate one, so leave untitled sessions alone.
-          if (!title || !strip(title)) continue;
-          rename(tab.sessionID, title, (tab.active ? active : inactive) + strip(title));
+          const base = title ? strip(title) : "";
+          if (!title || !base) continue;
+          // The server only generates a title while the placeholder is untouched, so keep it bare.
+          if (PLACEHOLDER_TITLE.test(base)) {
+            if (base !== title) rename(tab.sessionID, title, base);
+            continue;
+          }
+          rename(tab.sessionID, title, (tab.active ? active : inactive) + base);
         }
       });
       return dispose;

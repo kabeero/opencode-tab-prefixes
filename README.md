@@ -6,7 +6,7 @@ With most themes, the only sign of the selected tab is slightly brighter title t
 
 - Every open tab gets a prefix: the active glyph on the selected tab, the inactive glyph on the rest.
 - Switching tabs strips the old prefix and applies the new one.
-- New sessions get a prefix as soon as OpenCode generates their title.
+- New sessions get a prefix as soon as OpenCode generates their title. Until then they keep the bare placeholder, so title generation still works.
 - Works with both `horizontal` and `vertical` tab layouts.
 
 ## How it works
@@ -61,7 +61,8 @@ If you change a glyph, the plugin can no longer recognize the old one. Run "Remo
 
 - **Titles change everywhere.** The prefix shows wherever the session title does, including the session list, exports and shared sessions.
 - **One TUI at a time.** Two OpenCode windows with different active tabs will rename the same sessions back and forth.
-- **Untitled sessions are skipped.** Setting an empty title tells the server to generate one, so the plugin waits until a title exists.
+- **New sessions stay unprefixed until they get a real title.** OpenCode only generates a summary title while a session is untitled (the tab shows `New session`) or still has its placeholder title (`New session - <timestamp>`). Any rename, including a prefix, stops that, so the plugin leaves these sessions alone and adds the prefix once the generated title arrives. Both patterns are copied from OpenCode v2.2.7; if a later version changes them, new sessions may stop getting generated titles.
+- **Sessions already stuck at `<glyph> New session`** (from an older version of this plugin) won't get a generated title. Rename them with `/rename`.
 
 ## Requirements
 
